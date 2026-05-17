@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>龙虾军团时钟</title>
+  <style>
+    :root {
+      /* 亮色主题 */
+      --bg-color: #f0f4f8;
+      --text-color: #1a202c;
+      --clock-bg: #ffffff;
+      --clock-shadow: rgba(0, 0, 0, 0.1);
+      --accent-color: #4299e1;
+      --button-bg: #e2e8f0;
+      --button-hover: #cbd5e0;
+      --transition-speed: 0.3s;
+    }
+
+    [data-theme="dark"] {
+      /* 暗色主题 */
+      --bg-color: #1a202c;
+      --text-color: #f7fafc;
+      --clock-bg: #2d3748;
+      --clock-shadow: rgba(0, 0, 0, 0.4);
+      --accent-color: #63b3ed;
+      --button-bg: #4a5568;
+      --button-hover: #718096;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background-color var(--transition-speed), color var(--transition-speed);
+    }
+
+    .clock-container {
+      background-color: var(--clock-bg);
+      padding: 3rem 4rem;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px var(--clock-shadow);
+      text-align: center;
+      transition: background-color var(--transition-speed), box-shadow var(--transition-speed);
+    }
+
+    .clock {
+      font-size: 5rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.1em;
+      color: var(--text-color);
+      transition: color var(--transition-speed);
+    }
+
+    .date {
+      font-size: 1.2rem;
+      margin-top: 1rem;
+      opacity: 0.8;
+      color: var(--text-color);
+      transition: color var(--transition-speed);
+    }
+
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background-color: var(--button-bg);
+      border: none;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color var(--transition-speed), transform 0.2s;
+      box-shadow: 0 4px 15px var(--clock-shadow);
+    }
+
+    .theme-toggle:hover {
+      background-color: var(--button-hover);
+      transform: scale(1.1);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.95);
+    }
+
+    @media (max-width: 768px) {
+      .clock-container {
+        padding: 2rem 3rem;
+      }
+
+      .clock {
+        font-size: 3rem;
+      }
+
+      .date {
+        font-size: 1rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .clock-container {
+        padding: 1.5rem 2rem;
+      }
+
+      .clock {
+        font-size: 2.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换主题">
+    <span id="themeIcon">🌙</span>
+  </button>
+
+  <div class="clock-container">
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="date" id="date">加载中...</div>
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      const clockEl = document.getElementById('clock');
+      const dateEl = document.getElementById('date');
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+
+      let lastSecond = -1;
+
+      // 主题管理
+      function initTheme() {
+        const saved = localStorage.getItem('theme');
+        if (saved) {
+          document.documentElement.setAttribute('data-theme', saved);
+          updateThemeIcon(saved);
+        } else {
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const theme = prefersDark ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+          updateThemeIcon(theme);
+        }
+      }
+
+      function updateThemeIcon(theme) {
+        themeIcon.textContent = theme === 'dark' ? '☀️' : '🌙';
+      }
+
+      function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+        updateThemeIcon(next);
+      }
+
+      // 时钟更新
+      function updateClock() {
+        const now = new Date();
+        const currentSecond = now.getSeconds();
+
+        // 仅在秒变化时更新 DOM
+        if (currentSecond !== lastSecond) {
+          lastSecond = currentSecond;
+
+          const hours = String(now.getHours()).padStart(2, '0');
+          const minutes = String(now.getMinutes()).padStart(2, '0');
+          const seconds = String(currentSecond).padStart(2, '0');
+          clockEl.textContent = `${hours}:${minutes}:${seconds}`;
+
+          const year = now.getFullYear();
+          const month = String(now.getMonth() + 1).padStart(2, '0');
+          const day = String(now.getDate()).padStart(2, '0');
+          const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+          const weekday = weekdays[now.getDay()];
+          dateEl.textContent = `${year}-${month}-${day} ${weekday}`;
+        }
+
+        requestAnimationFrame(updateClock);
+      }
+
+      // 初始化
+      themeToggle.addEventListener('click', toggleTheme);
+      initTheme();
+      updateClock();
+    })();
+  </script>
+</body>
+</html>
